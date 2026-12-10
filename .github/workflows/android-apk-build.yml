@@ -21,37 +21,42 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle Cache
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
 
       - name: Restore google-services.json from Secret (if configured)
-        if: ${{ secrets.GOOGLE_SERVICES_JSON_B64 != '' }}
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
-          echo "${{ secrets.GOOGLE_SERVICES_JSON_B64 }}" | base64 -d > app/google-services.json
-
-      - name: Make Gradle Wrapper Executable
-        run: chmod +x ./gradlew
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+          fi
 
       - name: Validate Kotlin Compilation & Unit Tests
-        run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
+        run: gradle :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
 
       - name: Build Debug APK
         run: |
-          ./gradlew :app:assembleDebug --no-daemon 2>&1 | tee build-report.log
+          gradle :app:assembleDebug --no-daemon 2>&1 | tee build-report.log
           cp app/build/outputs/apk/debug/app-debug.apk JARVIS-VIP-2.0-debug.apk
 
       - name: Package Complete Android Kotlin Source ZIP
+        if: always()
         run: |
           zip -r JARVIS-VIP-2.0-source.zip . \
             -x ".git/*" ".gradle/*" "app/build/*" "build/*" "*.keystore*" "local.properties"
 
       - name: Upload Debug APK Artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-VIP-2.0-debug-apk
           path: JARVIS-VIP-2.0-debug.apk
 
       - name: Upload Source ZIP Artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-VIP-2.0-source-zip
@@ -63,3 +68,4 @@ jobs:
         with:
           name: jarvis-build-logs
           path: build-report.log
+          if-no-files-found: ignore
