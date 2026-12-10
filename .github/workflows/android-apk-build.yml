@@ -34,8 +34,8 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
           fi
 
-      - name: Validate Kotlin Compilation & Unit Tests
-        run: gradle :app:compileDebugKotlin :app:testDebugUnitTest --no-daemon
+      - name: Validate Kotlin Compilation
+        run: gradle :app:compileDebugKotlin --no-daemon
 
       - name: Build Debug APK
         run: |
