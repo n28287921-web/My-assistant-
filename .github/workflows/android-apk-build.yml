@@ -34,6 +34,16 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
           fi
 
+      - name: Generate Android debug keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
       - name: Validate Kotlin Compilation
         run: gradle :app:compileDebugKotlin --no-daemon
 
