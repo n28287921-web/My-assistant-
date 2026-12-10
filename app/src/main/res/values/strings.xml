@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">JARVIS VIP 2.0</string>
+    <string name="accessibility_service_description">Allows JARVIS VIP 2.0 to assist with user-confirmed navigation actions (Home, Back, Recents, Notifications) when explicitly enabled by the user.</string>
+</resources>

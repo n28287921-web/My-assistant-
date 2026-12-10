@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "AiMemory": {
+      "title": "AiMemory",
+      "description": "User-controlled persistent AI memory fact or preference stored per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PREFERENCE", "FACT", "ROUTINE", "LANGUAGE", "CONTACT"],
+          "description": "Memory category."
+        },
+        "content": {
+          "type": "string",
+          "description": "Memory text remembered by JARVIS."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["EN", "HI", "BILINGUAL"],
+          "description": "Primary language of memory."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this memory is active in Gemini context."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "category", "content", "language", "enabled", "createdAt", "updatedAt"]
+    },
+    "JarvisTool": {
+      "title": "JarvisTool",
+      "description": "Configurable AI automation tool registered in Tool Manager.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Tool display name."
+        },
+        "description": {
+          "type": "string",
+          "description": "Tool description passed to Gemini tool routing."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "APP_LAUNCH",
+            "WHATSAPP",
+            "CALL",
+            "CAMERA",
+            "YOUTUBE",
+            "WEB_SEARCH",
+            "SAMSUNG_ROUTINE",
+            "VOICE_ACCESS",
+            "CUSTOM_WORKFLOW"
+          ],
+          "description": "Automation tool category."
+        },
+        "actionPayload": {
+          "type": "string",
+          "description": "Target package name, routine name, URL template, or command payload."
+        },
+        "requiresConfirmation": {
+          "type": "boolean",
+          "description": "Whether user confirmation dialog is required before execution."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether tool is active."
+        },
+        "builtIn": {
+          "type": "boolean",
+          "description": "Whether tool is a core built-in tool."
+        },
+        "usageCount": {
+          "type": "integer",
+          "description": "Number of executions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "description",
+        "category",
+        "actionPayload",
+        "requiresConfirmation",
+        "enabled",
+        "builtIn",
+        "usageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationWorkflow": {
+      "title": "AutomationWorkflow",
+      "description": "Custom multi-step voice automation workflow.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Workflow title."
+        },
+        "triggerPhrase": {
+          "type": "string",
+          "description": "English or Hindi trigger phrase."
+        },
+        "steps": {
+          "type": "string",
+          "description": "Bounded list (1-10) of ordered step descriptions."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether workflow is active."
+        },
+        "requiresConfirmation": {
+          "type": "boolean",
+          "description": "Whether confirmation is prompted before execution."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "triggerPhrase",
+        "steps",
+        "enabled",
+        "requiresConfirmation",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutomationTaskLog": {
+      "title": "AutomationTaskLog",
+      "description": "Execution log entry for automation tasks.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "toolName": {
+          "type": "string",
+          "description": "Name of executed tool."
+        },
+        "commandText": {
+          "type": "string",
+          "description": "User command text."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["EXECUTED", "CONFIRMED", "CANCELLED", "FAILED", "PENDING_CONFIRMATION"],
+          "description": "Execution status."
+        },
+        "resultSummary": {
+          "type": "string",
+          "description": "Outcome summary."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["EN", "HI", "BILINGUAL"],
+          "description": "Command language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "toolName",
+        "commandText",
+        "status",
+        "resultSummary",
+        "language",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessageRecord": {
+      "title": "ChatMessageRecord",
+      "description": "Persisted JARVIS AI chat turn.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ASSISTANT", "SYSTEM"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message content."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["EN", "HI", "BILINGUAL"],
+          "description": "Message language."
+        },
+        "actionTool": {
+          "type": "string",
+          "description": "Optional tool triggered by message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "language", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/AiMemory" },
+      "description": "User-controlled AI memory records."
+    },
+    "/users/{userId}/tools/{toolId}": {
+      "schema": { "$ref": "#/entities/JarvisTool" },
+      "description": "User-configured AI tools in Tool Manager."
+    },
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/AutomationWorkflow" },
+      "description": "User-configured custom automation workflows."
+    },
+    "/users/{userId}/task_history/{taskId}": {
+      "schema": { "$ref": "#/entities/AutomationTaskLog" },
+      "description": "Automation execution audit trail."
+    },
+    "/users/{userId}/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageRecord" },
+      "description": "JARVIS AI conversation history."
+    }
+  }
+}

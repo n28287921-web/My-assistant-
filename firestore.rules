@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['EN', 'HI', 'BILINGUAL'];
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.category is string &&
+             data.category in ['PREFERENCE', 'FACT', 'ROUTINE', 'LANGUAGE', 'CONTACT'] &&
+             data.content is string &&
+             data.content.size() >= 1 &&
+             data.content.size() <= 500 &&
+             isValidLanguage(data.language) &&
+             data.enabled is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTool(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.description is string &&
+             data.description.size() >= 1 &&
+             data.description.size() <= 300 &&
+             data.category is string &&
+             data.category in [
+               'APP_LAUNCH',
+               'WHATSAPP',
+               'CALL',
+               'CAMERA',
+               'YOUTUBE',
+               'WEB_SEARCH',
+               'SAMSUNG_ROUTINE',
+               'VOICE_ACCESS',
+               'CUSTOM_WORKFLOW'
+             ] &&
+             data.actionPayload is string &&
+             data.actionPayload.size() <= 500 &&
+             data.requiresConfirmation is bool &&
+             data.enabled is bool &&
+             data.builtIn is bool &&
+             data.usageCount is int &&
+             data.usageCount >= 0 &&
+             data.usageCount <= 1000000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidWorkflow(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.triggerPhrase is string &&
+             data.triggerPhrase.size() >= 1 &&
+             data.triggerPhrase.size() <= 120 &&
+             data.steps is list &&
+             data.steps.size() >= 1 &&
+             data.steps.size() <= 10 &&
+             data.steps[0] is string &&
+             data.enabled is bool &&
+             data.requiresConfirmation is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTaskLog(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.toolName is string &&
+             data.toolName.size() >= 1 &&
+             data.toolName.size() <= 80 &&
+             data.commandText is string &&
+             data.commandText.size() >= 1 &&
+             data.commandText.size() <= 500 &&
+             data.status is string &&
+             data.status in ['EXECUTED', 'CONFIRMED', 'CANCELLED', 'FAILED', 'PENDING_CONFIRMATION'] &&
+             data.resultSummary is string &&
+             data.resultSummary.size() <= 500 &&
+             isValidLanguage(data.language) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.role is string &&
+             data.role in ['USER', 'ASSISTANT', 'SYSTEM'] &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 4000 &&
+             isValidLanguage(data.language) &&
+             (!('actionTool' in data) || (data.actionTool is string && data.actionTool.size() <= 80)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+
+      match /memories/{memoryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'content', 'language', 'enabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'content', 'language', 'enabled', 'createdAt', 'updatedAt']) &&
+                         isValidMemory(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'content', 'language', 'enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /tools/{toolId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(toolId);
+        allow create: if isOwner(userId) &&
+                         isValidId(toolId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'description', 'category', 'actionPayload', 'requiresConfirmation', 'enabled', 'builtIn', 'usageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'description', 'category', 'actionPayload', 'requiresConfirmation', 'enabled', 'builtIn', 'usageCount', 'createdAt', 'updatedAt']) &&
+                         isValidTool(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(toolId) &&
+                         isValidTool(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().builtIn == existing().builtIn &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'category', 'actionPayload', 'requiresConfirmation', 'enabled', 'usageCount', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(toolId);
+      }
+
+      match /workflows/{workflowId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(workflowId);
+        allow create: if isOwner(userId) &&
+                         isValidId(workflowId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'triggerPhrase', 'steps', 'enabled', 'requiresConfirmation', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'triggerPhrase', 'steps', 'enabled', 'requiresConfirmation', 'createdAt', 'updatedAt']) &&
+                         isValidWorkflow(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(workflowId) &&
+                         isValidWorkflow(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'triggerPhrase', 'steps', 'enabled', 'requiresConfirmation', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(workflowId);
+      }
+
+      match /task_history/{taskId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'toolName', 'commandText', 'status', 'resultSummary', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'toolName', 'commandText', 'status', 'resultSummary', 'language', 'createdAt', 'updatedAt']) &&
+                         isValidTaskLog(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidTaskLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'PENDING_CONFIRMATION' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'resultSummary', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /chat_messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'text', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'role', 'text', 'language', 'actionTool', 'createdAt', 'updatedAt']) &&
+                         isValidChatMessage(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         isValidChatMessage(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().role == existing().role &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['text', 'actionTool', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

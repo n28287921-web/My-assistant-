@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS VIP 2.0",
+  "description": "Bilingual Hindi and English AI voice assistant with Android automation, Tool Manager, and privacy controls powered by Gemini and Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
